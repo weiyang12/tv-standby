@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF0E141A</color>
+    <color name="surface">#FF1A212A</color>
+    <color name="surface_high">#FF232C36</color>
+    <color name="text_primary">#FFF2F5F8</color>
+    <color name="text_secondary">#FF9FB0BF</color>
+    <color name="accent">#FF2F8BFF</color>
+    <color name="accent_pressed">#FF5AA0FF</color>
+    <color name="ok">#FF39C07A</color>
+    <color name="danger">#FFE5534B</color>
+    <color name="stroke">#2FFFFFFF</color>
+</resources>

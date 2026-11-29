@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TV 桌面图标（banner，官方建议 320x180） -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="0"
+                android:endColor="#FF1F6FEB"
+                android:startColor="#FF0E141A" />
+            <size
+                android:width="320dp"
+                android:height="180dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="52dp"
+        android:left="126dp"
+        android:right="126dp"
+        android:top="52dp">
+        <shape android:shape="oval">
+            <solid android:color="#33FFFFFF" />
+            <stroke
+                android:width="2dp"
+                android:color="#CCFFFFFF" />
+        </shape>
+    </item>
+</layer-list>

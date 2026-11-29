@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="admin_label">定时待机 · 设备管理器</string>
+    <string name="accessibility_service_label">定时待机 · 锁屏服务</string>
+    <string name="accessibility_service_description">仅用于在到达设定时间时执行一次锁屏（待机）操作，不读取屏幕内容、不记录任何输入。</string>
+</resources>

@@ -1,0 +1,74 @@
+name: build-apk
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Setup Gradle 8.2
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.2'
+
+      # release 走 R8（体积最小），失败也不影响 debug 出包
+      - name: Build release APK
+        continue-on-error: true
+        run: gradle --no-daemon --stacktrace :app:assembleRelease
+
+      - name: Build debug APK
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk "out/TvStandby-1.0.0-debug.apk"
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk "out/TvStandby-1.0.0.apk"
+          fi
+          ls -lh out
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TvStandby-apk
+          path: out/*.apk
+          if-no-files-found: error
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: 定时待机 v1.0.0
+          draft: false
+          body: |
+            电视端定时待机 App，无主界面，只有全局悬浮球倒计时。
+
+            - `TvStandby-1.0.0.apk`：R8 压缩后的版本（推荐，体积最小）
+            - `TvStandby-1.0.0-debug.apk`：调试版，功能相同，体积略大；上面那个装不上时用它
+
+            安装后先打开「待机设置」完成悬浮窗/设备管理器授权，再点「定时待机」就只剩悬浮球。
+          files: out/*.apk

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">定时待机</string>
+    <string name="settings_title">定时待机</string>
+    <string name="settings_subtitle">默认每 15 分钟执行一次电视待机。启动后不显示主界面，全屏只保留一个悬浮球实时显示倒计时；长按悬浮球或从桌面进入本页可修改配置（遥控器方向键可操作）。</string>
+
+    <string name="label_next_standby">距下次待机</string>
+    <string name="value_placeholder">--:--</string>
+    <string name="state_not_running">未运行</string>
+    <string name="state_running">运行中 · %1$s</string>
+
+    <string name="section_timer">计时设置</string>
+    <string name="section_mode">待机方式</string>
+    <string name="section_behavior">行为</string>
+    <string name="section_permission">权限与后台保活</string>
+    <string name="section_runtime">立即操作</string>
+    <string name="section_log">运行日志</string>
+
+    <string name="interval_format">%1$d 分钟</string>
+    <string name="mode_hint">点击切换；推荐“自动”</string>
+    <string name="settings_click_standby">单击悬浮球立即待机</string>
+    <string name="settings_reset_on_wake">电视重新点亮后重新计时</string>
+    <string name="settings_autostart">开机自动启动（只显示悬浮球）</string>
+    <string name="settings_ball">显示悬浮球</string>
+
+    <string name="mode_auto">自动（依次尝试）</string>
+    <string name="mode_admin">设备管理器锁屏</string>
+    <string name="mode_accessibility">无障碍锁屏（Android 9+）</string>
+    <string name="mode_root">Root：input keyevent 223</string>
+    <string name="mode_key_inject">注入休眠键（需系统权限）</string>
+    <string name="mode_system_api">PowerManager.goToSleep（需系统权限）</string>
+
+    <string name="perm_overlay">悬浮窗 / 显示在其他应用上层</string>
+    <string name="perm_admin">设备管理器（锁屏）</string>
+    <string name="perm_accessibility">无障碍服务（锁屏）</string>
+    <string name="perm_battery">忽略电池优化</string>
+    <string name="perm_notification">通知权限</string>
+    <string name="perm_granted">已授予</string>
+    <string name="perm_denied">未授予</string>
+    <string name="perm_not_needed">系统无需</string>
+
+    <string name="action_grant">去开启</string>
+    <string name="action_standby_now">立即待机</string>
+    <string name="action_reset_timer">重新计时</string>
+    <string name="action_start_service">启动服务</string>
+    <string name="action_stop_service">停止服务</string>
+    <string name="action_cancel">取消</string>
+
+    <string name="toast_grant_overlay_first">请先授予“显示在其他应用上层”权限，否则无法显示悬浮球</string>
+    <string name="toast_ball_started">悬浮球已启动，长按悬浮球可打开设置</string>
+    <string name="toast_service_stopped">已停止定时待机</string>
+    <string name="toast_standby_sent">已发送待机指令</string>
+    <string name="toast_no_settings_page">当前设备没有对应的系统设置页，请手动在系统设置中授权</string>
+    <string name="toast_interval_saved">已保存：每 %1$d 分钟待机</string>
+    <string name="toast_admin_already">设备管理器已激活</string>
+    <string name="toast_notification_denied">未授予通知权限，服务仍会运行但通知不可见</string>
+
+    <string name="admin_explanation">激活后本应用才能在到达设定时间时执行锁屏（待机）。仅申请 force-lock 权限，不会读取或删除任何数据。</string>
+</resources>

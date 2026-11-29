@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  无障碍服务配置：
+  - 只用于执行 GLOBAL_ACTION_LOCK_SCREEN（锁屏/待机），不读取屏幕内容、不监听输入；
+  - canRetrieveWindowContent=false，避免被系统标记为高风险无障碍服务而限制安装。
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/accessibility_service_description"
+    android:notificationTimeout="100" />

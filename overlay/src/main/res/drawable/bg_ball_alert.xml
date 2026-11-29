@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 待机失败/异常状态：红色球，用于让人一眼看出“没有生效” -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:angle="270"
+        android:endColor="#E6C0271C"
+        android:startColor="#E6E5473A"
+        android:type="linear" />
+    <stroke
+        android:width="1.5dp"
+        android:color="#66FFFFFF" />
+</shape>

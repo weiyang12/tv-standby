@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_name">待机倒计时</string>
+    <string name="notif_title_running">定时待机运行中</string>
+    <string name="notif_text_preparing">正在准备倒计时…</string>
+    <string name="notif_text_no_overlay">未授予悬浮窗权限，仅在后台计时</string>
+    <string name="notif_text_reset">已重新计时</string>
+    <string name="notif_text_countdown">距离下次待机 %1$s</string>
+    <string name="notif_text_done">已执行待机（%1$s），重新开始计时</string>
+    <string name="notif_text_fail_retry_title">待机失败，正在重试</string>
+    <string name="notif_text_fail_paused_title">待机失败，已暂停倒计时</string>
+    <string name="notif_text_fail_fallback">未找到可用的待机方式</string>
+    <string name="notif_text_fail_hint">请检查“待机方式”设置或授予相应权限后点“重新计时”</string>
+    <string name="notif_action_standby">立即待机</string>
+    <string name="notif_action_reset">重新计时</string>
+    <string name="notif_action_settings">设置</string>
+    <string name="notif_action_stop">退出</string>
+    <string name="ball_failed">失败</string>
+</resources>

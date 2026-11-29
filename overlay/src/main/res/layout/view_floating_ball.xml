@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 悬浮球：固定尺寸的圆形文本块，内容由服务每秒更新一次 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ball_text"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_ball"
+    android:gravity="center"
+    android:includeFontPadding="false"
+    android:maxLines="1"
+    android:shadowColor="#66000000"
+    android:shadowDx="0"
+    android:shadowDy="1"
+    android:shadowRadius="2"
+    android:text="15:00"
+    android:textColor="#FFFFFFFF"
+    android:textSize="13sp"
+    android:textStyle="bold" />

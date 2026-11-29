@@ -1,0 +1,28 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# 本机路径，不进版本库
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+
+# 出包产物
+*.apk
+*.aab
+*.ap_
+*.dex
+out/
+
+# 签名文件绝不入库
+*.jks
+*.keystore
+signing.properties
+
+# 系统
+.DS_Store
+Thumbs.db
