@@ -51,22 +51,31 @@ jobs:
           echo "$RUNNER_TEMP/gradle/gradle-8.2/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/gradle/gradle-8.2/bin/gradle" --version | head -6
 
-      # release uses R8 (smallest); a failure here must not block the debug apk
+      # Both variants are allowed to fail individually: as long as ONE apk is produced
+      # we still publish it, so a R8-only problem can never block the delivery.
+      - name: Build debug APK
+        continue-on-error: true
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+
       - name: Build release APK
         continue-on-error: true
         run: gradle --no-daemon --stacktrace :app:assembleRelease
 
-      - name: Build debug APK
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
-
       - name: Collect APKs
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/debug/app-debug.apk "out/TvStandby-1.0.0-debug.apk"
+          if [ -f app/build/outputs/apk/debug/app-debug.apk ]; then
+            cp app/build/outputs/apk/debug/app-debug.apk "out/TvStandby-1.0.0-debug.apk"
+          fi
           if [ -f app/build/outputs/apk/release/app-release.apk ]; then
             cp app/build/outputs/apk/release/app-release.apk "out/TvStandby-1.0.0.apk"
           fi
-          ls -lh out
+          echo "--- produced ---"
+          ls -lh out || true
+          if [ -z "$(ls -A out)" ]; then
+            echo "::error::no apk produced, check the build steps above"
+            exit 1
+          fi
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

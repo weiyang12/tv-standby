@@ -32,17 +32,24 @@ object Permissions {
     }
 
     /** 无障碍服务是否在系统的已启用列表中。 */
-    fun isAccessibilityEnabled(context: Context, component: ComponentName): Boolean = try {
-        val enabled = android.provider.Settings.Secure.getString(
-            context.contentResolver,
-            android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-        ) ?: return false
-        val full = component.flattenToString()
-        val short = component.flattenToShortString()
-        enabled.split(':').any { it.equals(full, true) || it.equals(short, true) }
-    } catch (t: Throwable) {
-        Logs.e("Permissions", "检测无障碍服务失败", t)
-        false
+    fun isAccessibilityEnabled(context: Context, component: ComponentName): Boolean {
+        // 注意：这里必须是 block body —— 表达式体函数里不允许出现 return。
+        return try {
+            val enabled = android.provider.Settings.Secure.getString(
+                context.contentResolver,
+                android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+            )
+            if (enabled == null) {
+                false
+            } else {
+                val full = component.flattenToString()
+                val short = component.flattenToShortString()
+                enabled.split(':').any { it.equals(full, true) || it.equals(short, true) }
+            }
+        } catch (t: Throwable) {
+            Logs.e("Permissions", "检测无障碍服务失败", t)
+            false
+        }
     }
 
     /** 是否已加入电池优化白名单。 */
