@@ -5,7 +5,8 @@
 - 语言：Kotlin（无 AndroidX / AppCompat / Material 等任何第三方依赖）
 - minSdk 21 / targetSdk 34 / compileSdk 34
 - 4 个 Gradle 模块，便于后续扩展
-- Release APK 体积预期 ≈ **150–250 KB**
+- **实测体积：Release APK 72.5 KB（74,289 字节），Debug APK 841 KB**
+- 云端 CI 已出包：[Releases v1.0.0](https://github.com/weiyang12/tv-standby/releases/tag/v1.0.0)
 
 ---
 
@@ -253,6 +254,27 @@ adb install -r app-release.apk
 | 纯矢量图 | 图标、banner、悬浮球背景全部是 `<vector>` / `<shape>`，没有一张 png |
 | 无引用的资源 | 没有多语言大图、没有多媒体资源 |
 | 模块裁剪 | `nonTransitiveRClass=true`，各模块只生成自己的 R |
+
+实测 Release APK 内部构成（总计 74,289 字节）：
+
+| 条目 | 大小 |
+|---|---|
+| `classes.dex`（含 R8 裁剪后的 Kotlin stdlib 子集） | 67,788 B |
+| `resources.arsc` | 11,272 B |
+| `AndroidManifest.xml`（二进制） | 8,752 B |
+| `kotlin/*.kotlin_builtins`（Kotlin 反射元数据） | ≈ 29 KB |
+| `META-INF/CERT.RSA` 等签名文件 | ≈ 6.5 KB |
+
+> 还能再小 ≈ 30 KB：把 `kotlin/**`、`kotlin-tooling-metadata.json` 也加进 `packaging.resources.excludes`。
+> 这两个文件只有 Kotlin 反射/IDE 工具会读，本工程完全不用反射读元数据，删掉不影响运行。
+
+### 7.3 CI 踩坑记录（都已修好）
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| 工作流 20 秒内失败在 `Setup Android SDK` | `android-actions/setup-android@v3` 内部执行 `sdkmanager tools`，而新版 cmdline-tools 16.x **已移除 `tools` 包**，直接退出码 1 | 弃用该 action，直接用 runner 预装的 `${ANDROID_HOME}`，自己 `sdkmanager --licenses` + 安装 SDK 34 |
+| `:core:compileDebugKotlin FAILED`，`Returns are not allowed for functions with expression body` | `Permissions.isAccessibilityEnabled` 写成表达式体却用了 `?: return false`，Kotlin 不允许 | 改为 block body |
+| APK 明明生成了却没上传 | 构建步骤串行，前一个变体失败会跳过后续步骤（`continue-on-error` 的步骤在 API 里仍显示 success，容易误判） | 两个变体都加 `continue-on-error`，收集步骤按“文件是否存在”拷贝，全无产物才报错 |
 
 ---
 
