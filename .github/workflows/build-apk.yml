@@ -21,20 +21,37 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Not using android-actions/setup-android: it runs `sdkmanager tools`,
+      # but new cmdline-tools (16.x) removed the `tools` package -> exits 1.
+      # ubuntu-latest ships the SDK already; only accept licenses and add SDK 34.
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK packages
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          set -e
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SDKM=""
+          for c in "$SDK/cmdline-tools/latest/bin/sdkmanager" "$SDK"/cmdline-tools/*/bin/sdkmanager; do
+            if [ -x "$c" ]; then SDKM="$c"; break; fi
+          done
+          if [ -z "$SDKM" ]; then echo "sdkmanager not found"; ls -R "$SDK" | head -50; exit 1; fi
+          echo "using $SDKM"
+          echo "$(dirname "$SDKM")" >> "$GITHUB_PATH"
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" 2>&1 | tail -5
+          echo "--- installed ---"
+          ls "$SDK/platforms" || true
+          ls "$SDK/build-tools" || true
 
-      - name: Setup Gradle 8.2
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.2'
+      - name: Install Gradle 8.2
+        run: |
+          set -e
+          curl -sSL -o "$RUNNER_TEMP/gradle.zip" https://services.gradle.org/distributions/gradle-8.2-bin.zip
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP/gradle"
+          echo "$RUNNER_TEMP/gradle/gradle-8.2/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/gradle/gradle-8.2/bin/gradle" --version | head -6
 
-      # release 走 R8（体积最小），失败也不影响 debug 出包
+      # release uses R8 (smallest); a failure here must not block the debug apk
       - name: Build release APK
         continue-on-error: true
         run: gradle --no-daemon --stacktrace :app:assembleRelease
@@ -65,10 +82,10 @@ jobs:
           name: 定时待机 v1.0.0
           draft: false
           body: |
-            电视端定时待机 App，无主界面，只有全局悬浮球倒计时。
+            电视端定时待机 App：无主界面，只有全局悬浮球倒计时。
 
             - `TvStandby-1.0.0.apk`：R8 压缩后的版本（推荐，体积最小）
-            - `TvStandby-1.0.0-debug.apk`：调试版，功能相同，体积略大；上面那个装不上时用它
+            - `TvStandby-1.0.0-debug.apk`：调试版，功能相同；上面那个装不上时用它
 
             安装后先打开「待机设置」完成悬浮窗/设备管理器授权，再点「定时待机」就只剩悬浮球。
           files: out/*.apk
