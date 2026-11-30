@@ -21,7 +21,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  * 1. **同步落盘**：所有写入改用 `commit()`（带 fsync）而不是 `apply()`。
  *    电视被直接断电/深睡杀进程时，`apply()` 的异步队列可能还没落盘，配置就丢了。
  * 2. **双副本**：每次用户改配置，额外在 `filesDir` 和外部私有目录各写一份 JSON 备份（临时文件 + 原子改名 + fsync）。
- *    如果 `shared_prefs/*.xml` 因为断电被写坏（Android 会静默丢弃损坏的 prefs 文件 → 全部回到默认值），
+ *    如果 `shared_prefs` 下的 xml 因为断电被写坏（Android 会静默丢弃损坏的 prefs 文件 → 全部回到默认值），
  *    下次启动会自动从备份恢复。
  * 3. **空库才恢复**：只有在「主存储里一个键都没有」时才用备份覆盖，避免把旧配置误盖到新配置上。
  * 4. **锁屏期禁写**：Direct Boot 阶段（用户尚未解锁）读到的必然是空配置，
