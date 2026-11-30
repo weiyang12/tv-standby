@@ -5,8 +5,8 @@
 - 语言：Kotlin（无 AndroidX / AppCompat / Material 等任何第三方依赖）
 - minSdk 21 / targetSdk 34 / compileSdk 34
 - 4 个 Gradle 模块，便于后续扩展
-- **实测体积：Release APK 72.5 KB（74,289 字节），Debug APK 841 KB**
-- 云端 CI 已出包：[Releases v1.0.0](https://github.com/weiyang12/tv-standby/releases/tag/v1.0.0)
+- **实测体积：Release APK 68.0 KB（69,605 字节），Debug APK 862 KB**
+- 云端 CI 已出包：[Releases v1.0.1](https://github.com/weiyang12/tv-standby/releases/tag/v1.0.1)
 
 ---
 
@@ -300,18 +300,17 @@ adb install -r app-release.apk
 | 无引用的资源 | 没有多语言大图、没有多媒体资源 |
 | 模块裁剪 | `nonTransitiveRClass=true`，各模块只生成自己的 R |
 
-实测 Release APK 内部构成（总计 74,289 字节）：
+实测 Release APK 内部构成（APK 69,605 字节，下列为解压后大小）：
 
 | 条目 | 大小 |
 |---|---|
-| `classes.dex`（含 R8 裁剪后的 Kotlin stdlib 子集） | 67,788 B |
-| `resources.arsc` | 11,272 B |
-| `AndroidManifest.xml`（二进制） | 8,752 B |
-| `kotlin/*.kotlin_builtins`（Kotlin 反射元数据） | ≈ 29 KB |
-| `META-INF/CERT.RSA` 等签名文件 | ≈ 6.5 KB |
+| `classes.dex`（含 R8 裁剪后的 Kotlin stdlib 子集） | 81,768 B |
+| `resources.arsc` | 12,388 B |
+| `AndroidManifest.xml`（二进制） | 9,668 B |
+| `META-INF/CERT.RSA` 等签名文件 | ≈ 3.6 KB |
 
-> 还能再小 ≈ 30 KB：把 `kotlin/**`、`kotlin-tooling-metadata.json` 也加进 `packaging.resources.excludes`。
-> 这两个文件只有 Kotlin 反射/IDE 工具会读，本工程完全不用反射读元数据，删掉不影响运行。
+> v1.0.1 把 `kotlin/**`、`kotlin-tooling-metadata.json` 加进了 `packaging.resources.excludes`，
+> 这类文件只有 Kotlin 反射/IDE 工具会读，本工程完全不用，去掉后 APK 从 80.4 KB 降到 68.0 KB。
 
 ### 7.3 CI 踩坑记录（都已修好）
 
@@ -356,3 +355,22 @@ class VendorBroadcastStrategy : StandbyStrategy {
 3. **`KEY_INJECT` / `SYSTEM_API` 需要系统签名**：普通安装必然失败并被跳过，属于“有则更好”的兜底策略。
 4. **Doze 深度休眠**：若电视进入深度待机（不是我们的待机，而是系统挂起），`Handler` 停止计时，但看门狗闹钟会唤醒并纠正。
 5. **首次配置必须手动授权 3 项**（悬浮窗 / 设备管理器或无 root / 电池优化），因为 Android 不允许静默授予。
+6. **应用被「强行停止」后无法自启**：这是 Android 的既定行为 —— force-stop 会让应用进入 stopped 状态，所有广播（含 `BOOT_COMPLETED`）与持久化 Job 都不再投递，直到用户手动再打开一次应用。任何第三方 App 都无法绕过，遇到“怎么都不自启”时先确认电视的「应用管理」里没有处于已停用状态。
+
+---
+
+## 10. 变更记录
+
+### v1.0.1
+
+修两个真机反馈的问题，顺带做体积与可观测性优化：
+
+- **自启失效**：自启开关改存 device-protected 存储（Direct Boot 可读）；新增 `LOCKED_BOOT_COMPLETED`；启动失败按 10s/30s/60s 退避重试；新增 `JobScheduler` 持久化守护任务（重启后仍在）。
+- **配置被重置**：全部写入改 `commit()` 同步落盘；额外写两份 JSON 备份副本并在主存储损坏/为空时自动恢复；解锁前禁止写盘，避免用默认值覆盖真实配置。
+- **可观测性**：日志写入 `filesDir/tvstandby.log`（重启后仍可查）；设置页新增「存储与自启自检」面板。
+- **体积**：排除 Kotlin 反射元数据，Release APK 80.4 KB → **68.0 KB**。
+
+### v1.0.0
+
+首个版本：悬浮球倒计时、5 种待机策略链、可配置间隔、开机自启、CI 出包。
+
