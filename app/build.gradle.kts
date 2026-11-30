@@ -59,7 +59,11 @@ android {
     packaging {
         resources.excludes += setOf(
             "META-INF/*.kotlin_module",
+            "META-INF/*.version",
             "DebugProbesKt.bin",
+            // Kotlin 反射元数据，本工程不做反射读元数据，去掉可省 ≈ 25 KB
+            "kotlin/**",
+            "kotlin-tooling-metadata.json",
         )
     }
 }
