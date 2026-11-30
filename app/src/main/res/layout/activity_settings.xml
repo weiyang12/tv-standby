@@ -316,6 +316,19 @@
                 android:text="@string/action_stop_service" />
         </LinearLayout>
 
+        <!-- ================= 自检 ================= -->
+        <TextView
+            style="@style/Text.Section"
+            android:text="@string/section_diag" />
+
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                android:id="@+id/tv_diag"
+                style="@style/Text.Log"
+                android:text="@string/value_placeholder" />
+        </LinearLayout>
+
         <!-- ================= 日志 ================= -->
         <TextView
             style="@style/Text.Section"

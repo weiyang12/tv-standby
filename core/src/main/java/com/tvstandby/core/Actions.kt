@@ -25,4 +25,13 @@ object Actions {
 
     /** 看门狗闹钟（服务被系统杀掉后拉起） */
     const val WATCHDOG = "com.tvstandby.action.WATCHDOG"
+
+    /**
+     * 启动失败后的重试广播。
+     *
+     * Android 12+ 在个别 ROM 上会拒绝「后台启动前台服务」，此时
+     * [com.tvstandby.overlay.FloatingBallService.start] 会捕获异常并排一个闹钟，
+     * 到点后由 overlay 模块的接收器再次尝试。
+     */
+    const val RETRY_START = "com.tvstandby.action.RETRY_START"
 }

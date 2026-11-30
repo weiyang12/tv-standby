@@ -13,6 +13,7 @@ import android.os.PowerManager
 import com.tvstandby.core.Actions
 import com.tvstandby.core.data.SettingsRepository
 import com.tvstandby.core.model.Settings
+import com.tvstandby.core.util.BootFlags
 import com.tvstandby.core.util.Logs
 import com.tvstandby.core.util.Permissions
 import com.tvstandby.core.util.TimeFormat
@@ -63,6 +64,9 @@ class FloatingBallService : Service(), ScheduleEngine.Listener {
     override fun onCreate() {
         super.onCreate()
         running = true
+        // 已经起来了：撤销之前排的重试闹钟，并记一笔（设置页自检会显示）
+        RetryScheduler.cancel(this)
+        BootFlags.recordStart(this, "服务运行中")
 
         repository = SettingsRepository.get(this)
         controller = StandbyController.get(this)
@@ -329,12 +333,22 @@ class FloatingBallService : Service(), ScheduleEngine.Listener {
         private const val MAX_RETRY = 2
         private const val RETRY_DELAY_MS = 30_000L
 
+        /** 启动失败最多重试 3 次（10s / 30s / 60s 退避） */
+        private const val MAX_START_ATTEMPT = 3
+
         /** 供看门狗/开机广播判断服务是否存活（进程被杀时自动复位） */
         @Volatile
         var running: Boolean = false
             internal set
 
-        fun start(context: Context) {
+        /**
+         * 启动前台服务。
+         *
+         * [attempt] 用于失败重试：0 表示首次；失败后会排一个闹钟，由 [StartRetryReceiver] 递增后重试。
+         * 之所以要重试：个别电视 ROM 在开机阶段会拒绝后台启动前台服务，
+         * 但过几十秒再试就能成功 —— 直接放弃就会出现「开机没自启，手动点一下才好」的现象。
+         */
+        fun start(context: Context, attempt: Int = 0) {
             val intent = Intent(context, FloatingBallService::class.java)
                 .setAction(Actions.START_SERVICE)
             try {
@@ -343,9 +357,14 @@ class FloatingBallService : Service(), ScheduleEngine.Listener {
                 } else {
                     context.startService(intent)
                 }
+                BootFlags.recordStart(context, if (attempt == 0) "已请求启动" else "重试 #$attempt 已请求")
             } catch (t: Throwable) {
                 // Android 12+ 后台启动前台服务可能被系统拒绝（ForegroundServiceStartNotAllowedException）
-                Logs.e(TAG, "启动服务失败", t)
+                Logs.e(TAG, "启动服务失败（第 $attempt 次）", t)
+                BootFlags.recordStart(context, "启动失败:${t.javaClass.simpleName}")
+                if (attempt < MAX_START_ATTEMPT) {
+                    RetryScheduler.schedule(context, attempt)
+                }
             }
         }
 

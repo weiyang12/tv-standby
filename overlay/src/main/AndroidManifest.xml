@@ -1,2 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+
+        <!--
+          启动失败重试的接收器。
+          用 exported=false + 显式包名：只接受本 App 自己排的闹钟广播。
+        -->
+        <receiver
+            android:name="com.tvstandby.overlay.StartRetryReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.tvstandby.action.RETRY_START" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>

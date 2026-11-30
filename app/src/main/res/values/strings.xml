@@ -14,7 +14,21 @@
     <string name="section_behavior">行为</string>
     <string name="section_permission">权限与后台保活</string>
     <string name="section_runtime">立即操作</string>
+    <string name="section_diag">存储与自启自检</string>
     <string name="section_log">运行日志</string>
+
+    <string name="diag_store_ok">配置存储：写入正常</string>
+    <string name="diag_store_fail">配置存储：写入失败（可能是空间不足或权限异常）</string>
+    <string name="diag_store_count">累计写盘 %1$d 次，进程启动 %2$d 次</string>
+    <string name="diag_store_failed">失败 %1$d 次</string>
+    <string name="diag_backup_on">备份副本：存在</string>
+    <string name="diag_backup_off">备份副本：缺失</string>
+    <string name="diag_restored">本次已从备份恢复</string>
+    <string name="diag_boot">开机广播：%1$s</string>
+    <string name="diag_boot_none">开机广播：从未收到（系统拦截 / 未授予自启权限）</string>
+    <string name="diag_start">上次启动服务：%1$s</string>
+    <string name="diag_service_on">前台服务：运行中</string>
+    <string name="diag_service_off">前台服务：未运行</string>
 
     <string name="interval_format">%1$d 分钟</string>
     <string name="mode_hint">点击切换；推荐“自动”</string>

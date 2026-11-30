@@ -11,8 +11,8 @@ android {
         applicationId = "com.tvstandby.tv"
         minSdk = 21
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         // 只保留中英文资源，减少资源表体积（电视端极少需要其它语言）
         resourceConfigurations += listOf("zh", "en")

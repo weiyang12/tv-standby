@@ -67,10 +67,10 @@ jobs:
         run: |
           mkdir -p out
           if [ -f app/build/outputs/apk/debug/app-debug.apk ]; then
-            cp app/build/outputs/apk/debug/app-debug.apk "out/TvStandby-1.0.0-debug.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "out/TvStandby-1.0.1-debug.apk"
           fi
           if [ -f app/build/outputs/apk/release/app-release.apk ]; then
-            cp app/build/outputs/apk/release/app-release.apk "out/TvStandby-1.0.0.apk"
+            cp app/build/outputs/apk/release/app-release.apk "out/TvStandby-1.0.1.apk"
           fi
           echo "--- produced ---"
           ls -lh out || true
@@ -89,14 +89,23 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: 定时待机 v1.0.0
+          tag_name: v1.0.1
+          name: 定时待机 v1.0.1（修复自启失效 / 配置被重置）
           draft: false
           body: |
             电视端定时待机 App：无主界面，只有全局悬浮球倒计时。
 
-            - `TvStandby-1.0.0.apk`：R8 压缩后的版本（推荐，体积最小）
-            - `TvStandby-1.0.0-debug.apk`：调试版，功能相同；上面那个装不上时用它
+            本版修复两个问题：
+            - **开机自启失效**：自启开关改存设备加密存储（Direct Boot 可读），新增 LOCKED_BOOT_COMPLETED，
+              启动失败按 10s/30s/60s 退避重试，并加了一个 JobScheduler 持久化守护任务兜底。
+            - **重启后配置被重置**：所有写入改成同步 commit，配置额外写两份 JSON 备份并支持自动恢复；
+              解锁前不再写盘，避免用默认值覆盖真实配置。
+
+            另外设置页新增「存储与自启自检」区域，可以直接看到写盘次数、备份是否存在、
+            上次收到的开机广播以及服务运行状态。
+
+            - `TvStandby-1.0.1.apk`：R8 压缩后的版本（推荐，体积最小）
+            - `TvStandby-1.0.1-debug.apk`：调试版，功能相同；上面那个装不上时用它
 
             安装后先打开「待机设置」完成悬浮窗/设备管理器授权，再点「定时待机」就只剩悬浮球。
           files: out/*.apk

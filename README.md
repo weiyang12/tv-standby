@@ -83,16 +83,31 @@ app ──► overlay ──► standby ──► core
 
 ## 3. 开机自启配置
 
-**代码侧**：`BootReceiver` 监听三个广播
+**代码侧：四条通道，逐级兜底**（v1.0.1 重写，原版本只有第一条，遇到国产 ROM 基本必挂）
 
-```xml
-android.intent.action.BOOT_COMPLETED          <!-- 标准开机 -->
-android.intent.action.QUICKBOOT_POWERON       <!-- 部分盒子「快速开机」 -->
-com.htc.intent.action.QUICKBOOT_POWERON       <!-- 变体 -->
-android.intent.action.MY_PACKAGE_REPLACED     <!-- 覆盖安装后恢复悬浮球 -->
+| 通道 | 组件 | 说明 |
+|---|---|---|
+| 1 | `BootReceiver` + `BOOT_COMPLETED` | 标准开机广播（用户解锁后送达） |
+| 2 | `BootReceiver` + `LOCKED_BOOT_COMPLETED` | Direct Boot 阶段就到达；此时只读**设备加密存储**里的自启标记，等解锁后再拉服务 |
+| 3 | `StartRetryReceiver` + `AlarmManager` | 服务启动抛异常时按 10s / 30s / 60s 退避重试，不再「试一次就放弃」 |
+| 4 | `BootCheckJobService`（`setPersisted(true)`） | 由系统持久化的 JobScheduler 任务，**重启后依然存活**，10 分钟一次心跳，发现服务不在就拉起 |
+
+监听的广播：
+
+```
+android.intent.action.BOOT_COMPLETED            <!-- 标准开机 -->
+android.intent.action.LOCKED_BOOT_COMPLETED     <!-- Direct Boot（未解锁） -->
+android.intent.action.QUICKBOOT_POWERON         <!-- 部分盒子「快速开机」 -->
+com.htc.intent.action.QUICKBOOT_POWERON         <!-- 变体 -->
+android.intent.action.MY_PACKAGE_REPLACED       <!-- 覆盖安装后恢复悬浮球 -->
 ```
 
-收到广播后只做一件事：`FloatingBallService.start(context)` —— **不拉起任何 Activity，所以自启后同样只有悬浮球**。若用户在设置里关掉「开机自动启动」，`BootReceiver` 直接 return。
+收到广播后只会调 `FloatingBallService.start()` —— **不拉起任何 Activity，所以自启后同样只有悬浮球**。若用户在设置里关掉「开机自动启动」，`BootReceiver` 直接 return。
+
+有两个曾经的坑，现在都在代码里处理掉了：
+
+- **自启开关读成默认值**：解锁前普通 `SharedPreferences` 是空视图，会把「已开启」读成「未开启」。现在开关镜像在 `createDeviceProtectedStorageContext()` 的 prefs 里（`BootFlags`），Direct Boot 阶段也能读到真实值。
+- **解锁前启动服务**：服务要读凭据加密存储，解锁前启动会读到空配置。现在解锁前只排一个 30 秒后的重试，解锁后自动拉起。
 
 **系统侧**（必须在电视上手动做一次，否则会被 ROM 杀掉）：
 
@@ -101,6 +116,8 @@ android.intent.action.MY_PACKAGE_REPLACED     <!-- 覆盖安装后恢复悬浮�
 3. 部分品牌还需在「后台任务清理白名单」「锁屏清理」里加入本应用。
 
 常见电视/盒子路径参考：小米电视（应用管理 → 自启动）、当贝/极光（系统设置 → 应用 → 特殊权限）、华为智慧屏（应用启动管理 → 手动管理）、原生 Android TV（设置 → 应用 → 特殊访问权限 → 电池优化）。
+
+> 应用被「强行停止」过一次后，系统会把它的所有广播（含 `BOOT_COMPLETED`）挂起，直到用户手动再打开一次 —— 这是 Android 的既定行为，任何第三方 App 都绕不过去。持久化 Job 任务在这种状态下同样不会执行。
 
 ---
 
@@ -192,13 +209,41 @@ handler.postDelayed(this, (1000 - remaining % 1000).coerceIn(150, 1000))  // 对
 | 无障碍服务未运行 | 抛「无障碍服务未运行」，策略链继续降级 |
 | root 不可用 / `su` 卡住 | `su` 调用带 4 秒守护线程强制 `destroy()`，避免线程永久阻塞 |
 | 无系统签名（`INJECT_EVENTS`、`DEVICE_POWER` 缺失） | 捕获 `SecurityException`/`InvocationTargetException`，降级并记录具体原因 |
-| 开机被 ROM 拦截后台启动前台服务 | 捕获 `ForegroundServiceStartNotAllowedException` 等并记录；看门狗/通知仍可恢复 |
-| 服务被系统杀掉 | `START_STICKY` 重建 + `AlarmManager` 看门狗兜底 |
+| 开机被 ROM 拦截后台启动前台服务 | 捕获 `ForegroundServiceStartNotAllowedException` 等，按 10s/30s/60s 退避重试（`RetryScheduler`），并靠持久化 Job 任务兜底 |
+| 服务被系统杀掉 | `START_STICKY` 重建 + `AlarmManager` 看门狗 + 持久化 Job 心跳三重兜底 |
 | 重复点击悬浮球（上一次指令未结束） | `dispatching` 标志位直接忽略，避免连发多条待机指令 |
 | 电视系统缺少某个系统设置页 | `startActivity` 全部走 `startSafely()`，失败就 Toast 提示“请手动在系统设置中授权”，不会 `ActivityNotFoundException` 崩溃 |
 | 时间/时区被修改 | 引擎每 tick 校验，异常即重置 |
 | 前台服务 5 秒超时 | `onCreate` 第一步 `startForeground`，且通知 channel 提前创建 |
-| 排查困难（电视没有 adb） | 设置页底部「运行日志」展示最近 120 条环形缓冲日志 |
+| 排查困难（电视没有 adb） | 设置页「存储与自启自检」+「运行日志」；日志同时写入 `filesDir/tvstandby.log`，**重启后仍能看到上一次开机的记录** |
+
+### 6.1 配置持久化（v1.0.1 重写）
+
+原实现用 `apply()` 异步落盘，在「改完设置直接待机/断电」的电视使用习惯下可能丢数据；更糟的是打断在写 XML 的瞬间会让 `shared_prefs` 文件损坏，Android 会**静默丢弃整个文件**，表现为「配置全部回到默认」。现在的四层策略：
+
+| 层 | 做法 | 解决什么 |
+|---|---|---|
+| 1 | 所有写入改 `commit()`（同步 + fsync） | 进程被杀 / 突然断电时数据已经落盘 |
+| 2 | 每次改配置额外写两份 JSON 备份：`filesDir` + 外部私有目录，临时文件 + `fsync` + 原子改名 | 主存储损坏时能自动还原 |
+| 3 | 启动时若「主存储一个键都没有」而备份存在 → 自动恢复并回填 | 断电写坏 / 系统清理导致的全量重置 |
+| 4 | 检测 `UserManager.isUserUnlocked`，未解锁时**禁止任何写入** | 解锁前读到空配置后把默认值写回去，这是最隐蔽的一类「配置被重置」 |
+
+设置页的「存储与自启自检」会把这些状态直接摊开：
+
+```
+配置存储：写入正常，累计写盘 12 次，进程启动 5 次
+备份副本：存在
+开机广播：BootReceiver @ 08:12:33（累计 4 次）
+上次启动服务：服务运行中 @ 08:12:35
+前台服务：运行中
+```
+
+判断方法：
+
+- **「累计写盘」每次开机都从 0 开始** → 配置库真的被清掉了（ROM 清理 / 断电损坏），看是否有「备份副本：存在」来确认能否自动恢复；
+- **「开机广播」显示从未收到** → 广播被系统拦了，去开电视的「自启动」开关；
+- **有广播记录但「前台服务：未运行」** → 广播到了但服务起不来，看下一页日志里的启动失败原因。
+
 
 ---
 
@@ -212,8 +257,8 @@ handler.postDelayed(this, (1000 - remaining % 1000).coerceIn(150, 1000))  // 对
 
 | 产物 | 说明 |
 |---|---|
-| `TvStandby-1.0.0.apk` | R8 压缩 + 资源裁剪，体积最小（推荐装这个） |
-| `TvStandby-1.0.0-debug.apk` | 调试版，功能相同，用于 R8 产物装不上时兜底 |
+| `TvStandby-1.0.1.apk` | R8 压缩 + 资源裁剪，体积最小（推荐装这个） |
+| `TvStandby-1.0.1-debug.apk` | 调试版，功能相同，用于 R8 产物装不上时兜底 |
 
 直接下载 Releases 里的 APK，U 盘拷到电视安装即可（电视需允许「未知来源应用」）。
 

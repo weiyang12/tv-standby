@@ -20,6 +20,7 @@ import com.tvstandby.core.Actions
 import com.tvstandby.core.data.SettingsRepository
 import com.tvstandby.core.model.Settings
 import com.tvstandby.core.model.StandbyMode
+import com.tvstandby.core.util.BootFlags
 import com.tvstandby.core.util.Logs
 import com.tvstandby.core.util.Permissions
 import com.tvstandby.core.util.TimeFormat
@@ -43,6 +44,7 @@ class SettingsActivity : Activity() {
     private lateinit var tvInterval: TextView
     private lateinit var btnMode: Button
     private lateinit var tvLogs: TextView
+    private lateinit var tvDiag: TextView
 
     private lateinit var swClick: Switch
     private lateinit var swWake: Switch
@@ -94,6 +96,7 @@ class SettingsActivity : Activity() {
         tvInterval = findViewById(R.id.tv_interval)
         btnMode = findViewById(R.id.btn_mode)
         tvLogs = findViewById(R.id.tv_logs)
+        tvDiag = findViewById(R.id.tv_diag)
 
         swClick = findViewById(R.id.sw_click)
         swWake = findViewById(R.id.sw_wake)
@@ -142,7 +145,57 @@ class SettingsActivity : Activity() {
         bindSwitches(settings)
         bindPermissions()
         renderCountdown()
+        renderDiagnostics()
         tvLogs.text = Logs.dump()
+    }
+
+    /**
+     * 自检面板：把「配置有没有真的写进磁盘」「开机广播有没有收到」「服务在不在跑」直接摊开。
+     * 出问题时用户截一张图就能定位，不必插 adb。
+     */
+    private fun renderDiagnostics() {
+        val builder = StringBuilder()
+
+        builder.append(
+            getString(
+                if (repository.lastWriteOk) R.string.diag_store_ok else R.string.diag_store_fail,
+            )
+        )
+        builder.append('，')
+        builder.append(getString(R.string.diag_store_count, repository.writeCount, repository.appStarts))
+        if (repository.writeFailed > 0) {
+            builder.append('，')
+            builder.append(getString(R.string.diag_store_failed, repository.writeFailed))
+        }
+        builder.append('\n')
+
+        builder.append(
+            getString(if (repository.hasBackup()) R.string.diag_backup_on else R.string.diag_backup_off)
+        )
+        if (repository.restoredFromBackup) {
+            builder.append('，')
+            builder.append(getString(R.string.diag_restored))
+        }
+        builder.append('\n')
+
+        val bootText = BootFlags.lastBootText(this)
+        builder.append(
+            if (bootText.isEmpty()) getString(R.string.diag_boot_none)
+            else getString(R.string.diag_boot, bootText)
+        )
+        builder.append('\n')
+
+        val startText = BootFlags.lastStartText(this)
+        if (startText.isNotEmpty()) {
+            builder.append(getString(R.string.diag_start, startText))
+            builder.append('\n')
+        }
+
+        builder.append(
+            getString(if (FloatingBallService.running) R.string.diag_service_on else R.string.diag_service_off)
+        )
+
+        tvDiag.text = builder.toString()
     }
 
     private fun renderCountdown() {
@@ -172,7 +225,12 @@ class SettingsActivity : Activity() {
 
         swBoot.setOnCheckedChangeListener(null)
         swBoot.isChecked = settings.autostartOnBoot
-        swBoot.setOnCheckedChangeListener { _, checked -> repository.setAutostartOnBoot(checked) }
+        swBoot.setOnCheckedChangeListener { _, checked ->
+            repository.setAutostartOnBoot(checked)
+            // 同步镜像到设备加密存储：Direct Boot 阶段的开机广播只能读到这一份
+            BootFlags.setAutostart(this, checked)
+            if (checked) BootCheckJobService.schedule(this)
+        }
 
         swBall.setOnCheckedChangeListener(null)
         swBall.isChecked = settings.ballVisible

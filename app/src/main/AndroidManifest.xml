@@ -89,19 +89,31 @@
                 android:value="Scheduled TV standby: keeps a countdown overlay and sends a standby command at the configured interval." />
         </service>
 
-        <!-- 开机自启 -->
+        <!--
+          开机自启。
+          directBootAware=true：Direct Boot 阶段（用户尚未解锁）也能收到 LOCKED_BOOT_COMPLETED，
+          此时只读设备加密存储里的自启标记，等解锁后再真正拉起服务。
+        -->
         <receiver
             android:name=".BootReceiver"
+            android:directBootAware="true"
             android:enabled="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <!-- 部分电视盒子/机顶盒的“快速开机”广播 -->
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
+
+        <!-- 持久化守护任务：重启后由系统恢复，绕开被 ROM 拦截的开机广播 -->
+        <service
+            android:name=".BootCheckJobService"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- 看门狗：服务被 ROM 杀掉后按目标时间拉起 -->
         <receiver
